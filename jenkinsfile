@@ -1,0 +1,59 @@
+@NonCPS
+def parseJsonText(jsonText) {
+    // 使用 @NonCPS 注解避免序列化问题
+    return new groovy.json.JsonSlurper().parseText(jsonText)
+}
+
+pipeline {
+    agent any
+    
+    parameters {
+        text(name: 'payload', defaultValue: '{}', description: 'GitHub webhook payload')
+    }
+    
+    stages {
+        stage('Parse Payload') {
+            steps {
+                script {
+                    // 尝试解析 payload 参数
+                    if (params.payload && params.payload != '{}') {
+                        try {
+                            def githubPayload = parseJsonText(params.payload)
+                            
+                            echo "=== GitHub Webhook 信息 ==="
+                            echo "仓库: ${githubPayload.repository?.name ?: 'N/A'}"
+                            echo "分支: ${githubPayload.ref ?: 'N/A'}"
+                            echo "推送者: ${githubPayload.pusher?.name ?: 'N/A'}"
+
+                            githubPayload.each { key, value ->
+                                echo "${key} ==> ${value}"
+                            }
+                            
+                            if (githubPayload.commits) {
+                                echo "提交数量: ${githubPayload.commits.size()}"
+                                githubPayload.commits.each { commit ->
+                                    echo "提交: ${commit.message}"
+                                }
+                            }
+                        } catch (Exception e) {
+                            echo "无法解析 payload，使用 Git 环境变量"
+                            echo "错误: ${e.message}"
+                        }
+                    } else {
+                        echo "未提供 payload，使用默认 Git 信息"
+                    }
+                    
+                    // 无论如何都可以使用 Git 命令获取信息
+                    echo "当前分支: ${env.GIT_BRANCH ?: 'unknown'}"
+                    echo "当前提交: ${env.GIT_COMMIT ?: 'unknown'}"
+                }
+            }
+        }
+        
+        stage('Build') {
+            steps {
+                echo "执行构建..."
+            }
+        }
+    }
+}
