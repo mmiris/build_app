@@ -6,9 +6,9 @@ headers = {
     "Content-Type": "application/json"
 }
 
-responese = requests.get(GOOGLE_URL, headers=headers, timeout=5)
+response = requests.get(GOOGLE_URL, headers=headers, timeout=5)
 try:
-    responese.raise_for_status()
+    response.raise_for_status()
 except requests.exceptions.HTTPError as e:
     print(f"HTTP error occurred: {e}")
     print("Response status code:", response.status_code)
